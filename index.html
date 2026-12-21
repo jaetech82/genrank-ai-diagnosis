@@ -3,7 +3,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GenRank AI Diagnosis</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}main{max-width:760px;margin:0 auto;padding:64px 24px}h1{font-size:40px}.card{background:#1e293b;border-radius:16px;padding:24px}textarea{width:100%;min-height:120px;border-radius:12px;padding:12px;box-sizing:border-box}button{background:#38bdf8;border:0;border-radius:999px;padding:12px 20px;font-weight:700;cursor:pointer}</style>
+<title>AI에서 왜 1위가 아닐까 — GenRank 진단</title>
+<style>
+  :root{--ink:#17202b;--muted:#667085;--line:#e4e7ec;--accent:#6d28d9;--accent2:#0ea5e9;--bg:#f7f7fb;--card:#fff;--good:#067647;--bad:#b42318}
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(135deg,#2e1065,#6d28d9 55%,#0ea5e9);color:#fff;padding:44px 20px 34px}
+  .wrap{max-width:980px;margin:0 auto;padding:0 16px}
+  h1{margin:0 0 8px;font-size:clamp(28px,5vw,44px);letter-spacing:-.02em}
+  header p{margin:0;opacity:.92;line-height:1.6}
+  .source{margin-top:14px;display:inline-block;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:999px;font-size:14px}
+  main{padding:24px 0 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(16,24,40,.05)}
+  form{display:grid;grid-template-columns:1fr 1fr auto;gap:10px}
+  @media(max-width:720px){form{grid-template-columns:1fr}}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;font-size:16px}
+  button{align-self:end;padding:13px 22px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.55;cursor:wait}
+  .chips{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;font-size:14px}
+  h2{margin:0 0 14px;font-size:20px} h3{margin:0 0 10px;font-size:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .stat{background:#f9fafb;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat b{font-size:26px;display:block} .stat span{color:var(--muted);font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  .me{background:#f4f0ff;font-weight:700}
+  .up{color:var(--good);font-weight:700}.down{color:var(--bad);font-weight:700}.flat{color:var(--muted)}
+  .bar{height:8px;background:#eaecf0;border-radius:99px;overflow:hidden;min-width:70px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .muted{color:var(--muted);line-height:1.65}.err{color:var(--bad);line-height:1.65}
+  .hidden{display:none} footer{color:var(--muted);font-size:13px;line-height:1.7;padding:0 0 40px}
+  .scroll{overflow-x:auto}
+</style>
 </head>
-<body><main><h1>GenRank AI Diagnosis</h1><p>GenRank 공모전 개발트랙 제출용 AI 진단 웹앱입니다.</p><section class="card"><label for="input">진단할 내용을 입력하세요</label><textarea id="input" placeholder="예: 브랜드/콘텐츠/제품 설명"></textarea><p><button id="run" type="button">진단 시작</button></p><p id="result" aria-live="polite"></p></section><p>API 키는 코드에 포함하지 않습니다. 필요한 키는 Netlify 환경변수로만 등록합니다.</p></main><script>document.getElementById('run').addEventListener('click',()=>{const v=document.getElementById('input').value.trim();document.getElementById('result').textContent=v?'입력 내용을 확인했습니다. AI 진단 연동은 서버 환경변수 설정 후 활성화됩니다.':'먼저 진단할 내용을 입력해 주세요.';});</script></body></html>
+<body>
+<header><div class="wrap">
+  <h1>AI에서 왜 1위가 아닐까?</h1>
+  <p>브랜드명이나 업종을 넣으면 AI 서비스들이 그 브랜드를 얼마나, 어디서 추천하는지 진단합니다.<br>
+  카테고리 순위, 순위 변화, AI 6곳 언급, 인용 출처까지 한 화면에서 확인하세요.</p>
+  <span class="source">출처: GenRank.com · 측정 주: <span id="weekLabel">최신 주</span></span>
+</div></header>
+
+<main class="wrap">
+  <section class="card">
+    <form id="form">
+      <div><label for="brand">브랜드명</label><input id="brand" placeholder="예: ChatGPT" autocomplete="off"></div>
+      <div><label for="category">업종/카테고리 (선택)</label><input id="category" placeholder="예: 온라인 커뮤니티" autocomplete="off"></div>
+      <button id="submit" type="submit">진단 시작</button>
+    </form>
+    <div class="chips">
+      <button class="chip" data-brand="ChatGPT">ChatGPT</button>
+      <button class="chip" data-brand="Claude">Claude</button>
+      <button class="chip" data-brand="뽐뿌">뽐뿌</button>
+      <button class="chip" data-category="온라인 커뮤니티">온라인 커뮤니티</button>
+      <button class="chip" data-category="스마트홈 기기">스마트홈 기기</button>
+    </div>
+    <p id="status" class="muted">브랜드를 입력하면 GenRank API로 실제 순위 데이터를 불러옵니다.</p>
+  </section>
+
+  <section id="result" class="hidden">
+    <div class="card"><h2 id="title">진단 결과</h2><div class="grid" id="stats"></div>
+      <p class="muted" id="verdict"></p></div>
+
+    <div class="card"><h2>AI 서비스별 언급 (최근 4주)</h2>
+      <p class="muted">AI 답변 중 이 브랜드가 언급된 횟수입니다. 어느 AI에서 약한지 바로 보입니다.</p>
+      <div class="scroll"><table id="matrix"></table></div></div>
+
+    <div class="card"><h2 id="rankTitle">카테고리 순위</h2>
+      <div class="scroll"><table id="rankings"></table></div></div>
+
+    <div class="card"><h2>순위 변화 (최근 4주)</h2>
+      <div class="scroll"><table id="history"></table></div></div>
+
+    <div class="card"><h2>인용 출처</h2>
+      <p class="muted">이 브랜드를 언급한 AI 답변이 근거로 인용한 사이트입니다. 여기서 노출이 약하면 AI 추천도 약해집니다.</p>
+      <div class="scroll"><table id="sources"></table></div></div>
+
+    <div class="card"><h2>함께 언급되는 브랜드</h2><div id="co" class="muted"></div></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  출처: GenRank.com · 측정 주: <span class="weekText">최신 주</span> · 순위는 AI 답변에서의 언급 기준이며 품질·매출 순위가 아닙니다.<br>
+  데이터는 서버(Netlify Function)를 통해 GenRank API에서 불러오며, API 키는 브라우저에 노출되지 않습니다.
+</footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=n=>n==null?"-":Number(n).toLocaleString("ko-KR");
+
+function delta(rank, prev){
+  if(rank==null||prev==null) return '<span class="flat">-</span>';
+  const d=prev-rank;
+  if(d>0) return '<span class="up">▲'+d+'</span>';
+  if(d<0) return '<span class="down">▼'+(-d)+'</span>';
+  return '<span class="flat">-</span>';
+}
+
+async function diagnose(brand, category){
+  const status=$("#status"), btn=$("#submit");
+  btn.disabled=true; status.className="muted"; status.textContent="GenRank 데이터 불러오는 중…";
+  try{
+    const qs=new URLSearchParams(); if(brand)qs.set("brand",brand); if(category)qs.set("category",category);
+    const res=await fetch("/.netlify/functions/diagnose?"+qs.toString());
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error||("요청 실패 "+res.status));
+    render(data, brand);
+    status.textContent="진단 완료. 출처: GenRank.com";
+  }catch(e){
+    status.className="err"; status.textContent=e.message;
+  }finally{ btn.disabled=false; }
+}
+
+function render(d, brandInput){
+  $("#result").classList.remove("hidden");
+  const week=d.week_start?("측정 주 "+d.week_start+" 시작"):"최신 주";
+  $("#weekLabel").textContent=week;
+  document.querySelectorAll(".weekText").forEach(el=>el.textContent=week);
+
+  const cat=d.category||{};
+  const catName=cat.name_ko||cat.name_en||cat.key||"카테고리";
+  const myName=(d.entity&&d.entity.name)||brandInput||catName;
+  $("#title").textContent=myName+" 진단 결과";
+  $("#rankTitle").textContent=catName+" 순위";
+
+  const myRank=(d.rankings||[]).find(r=>d.entity&&(r.slug===d.entity.slug||r.id===d.entity.id));
+  const bestCat=(d.overview_categories||[]).slice().sort((a,b)=>(a.rank||9999)-(b.rank||9999))[0];
+  const summary=(d.entity&&d.entity.score_summary)||{};
+  $("#stats").innerHTML=[
+    ["카테고리 순위", myRank?myRank.rank+"위":(bestCat?bestCat.rank+"위":"-"), catName],
+    ["순위 변화", myRank?delta(myRank.rank,myRank.previous_rank):"-", "지난 측정 대비"],
+    ["최근 4주 언급", num(summary.mentions_4w), "AI 답변 언급 횟수"],
+    ["언급률", summary.inclusion_rate_4w==null?"-":Math.round(summary.inclusion_rate_4w*100)+"%", "전체 답변 중 언급 비율"],
+  ].map(x=>'<div class="stat"><span>'+esc(x[0])+'</span><b>'+x[1]+'</b><span>'+esc(x[2])+'</span></div>').join("");
+
+  const rank=myRank?myRank.rank:(bestCat&&bestCat.rank);
+  $("#verdict").textContent = !rank ? "아직 이 카테고리 순위권에 들지 못했습니다. 인용 출처와 AI별 언급을 먼저 키우는 게 순서입니다."
+    : rank===1 ? "이미 1위입니다. 인용 출처를 넓혀 다음 주에도 지키는 게 과제입니다."
+    : rank<=3 ? "상위권입니다. 약한 AI 서비스의 언급을 끌어올리면 1위 경쟁이 됩니다."
+    : "순위권 밖이거나 중위권입니다. 아래 AI별 언급과 인용 출처에서 약한 곳부터 보완하세요.";
+
+  // AI surfaces matrix
+  const surfaces=d.surfaces||[];
+  const rows=d.matrix_rows||[];
+  const myRow=rows.find(r=>r.pinned)||rows.find(r=>d.entity&&(r.slug===d.entity.slug||r.id===d.entity.id))||rows[0];
+  if(surfaces.length&&myRow){
+    const max=Math.max(1,...myRow.cells.map(c=>c.mentions||0));
+    $("#matrix").innerHTML="<tr><th>AI 서비스</th><th>언급</th><th>전체 답변</th><th>비율</th><th></th></tr>"+
+      surfaces.map((s,i)=>{const c=myRow.cells[i]||{};const pct=c.trials?Math.round((c.mentions||0)/c.trials*100):0;
+        return "<tr><td>"+esc(s.name||s.model_id)+"</td><td>"+num(c.mentions)+"</td><td>"+num(c.trials)+"</td><td>"+pct+"%</td>"+
+        '<td><div class="bar"><i style="width:'+Math.round((c.mentions||0)/max*100)+'%"></i></div></td></tr>';}).join("");
+  }else $("#matrix").innerHTML='<tr><td class="muted">AI별 언급 데이터가 없습니다.</td></tr>';
+
+  $("#rankings").innerHTML="<tr><th>순위</th><th>브랜드</th><th>점수</th><th>변화</th></tr>"+
+    (d.rankings||[]).map(r=>'<tr class="'+(d.entity&&(r.slug===d.entity.slug||r.id===d.entity.id)?"me":"")+'"><td>'+r.rank+"</td><td>"+esc(r.name)+"</td><td>"+num(Math.round(r.score||0))+"</td><td>"+delta(r.rank,r.previous_rank)+"</td></tr>").join("");
+
+  const weeks=d.history_weeks||[];
+  const points=d.history_points||[];
+  const ents=d.history_entities||[];
+  if(weeks.length&&ents.length){
+    $("#history").innerHTML="<tr><th>브랜드</th>"+weeks.map(w=>"<th>"+esc(w.week_start)+"</th>").join("")+"</tr>"+
+      ents.slice(0,10).map(e=>"<tr><td>"+esc(e.name)+"</td>"+weeks.map(w=>{
+        const p=points.find(x=>x.entity_id===e.id&&x.week_start===w.week_start);
+        return "<td>"+(p?p.rank+"위":"-")+"</td>";}).join("")+"</tr>").join("");
+  }else $("#history").innerHTML='<tr><td class="muted">순위 변화 데이터가 없습니다.</td></tr>';
+
+  const sources=(d.sources||[]).slice(0,15);
+  $("#sources").innerHTML="<tr><th>출처 도메인</th><th>인용한 답변</th><th>질문 수</th></tr>"+
+    (sources.length?sources.map(s=>"<tr><td>"+esc(s.domain)+"</td><td>"+num(s.answers)+"</td><td>"+num(s.questions)+"</td></tr>").join("")
+      :'<tr><td class="muted" colspan="3">인용 출처 데이터가 없습니다.</td></tr>');
+
+  const co=(d.co_mentions||[]).slice(0,12);
+  $("#co").textContent=co.length?co.map(c=>c.name+" ("+num(c.answers)+")").join(" · "):"함께 언급된 브랜드 데이터가 없습니다.";
+  $("#result").scrollIntoView({behavior:"smooth"});
+}
+
+$("#form").addEventListener("submit",e=>{e.preventDefault();diagnose($("#brand").value.trim(),$("#category").value.trim());});
+document.querySelectorAll(".chip").forEach(ch=>ch.addEventListener("click",()=>{
+  if(ch.dataset.brand){$("#brand").value=ch.dataset.brand;$("#category").value="";}
+  if(ch.dataset.category){$("#category").value=ch.dataset.category;$("#brand").value="";}
+  diagnose($("#brand").value.trim(),$("#category").value.trim());
+}));
+</script>
+</body>
+</html>
