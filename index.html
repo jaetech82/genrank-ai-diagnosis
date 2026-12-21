@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenRank AI Diagnosis</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}main{max-width:760px;margin:0 auto;padding:64px 24px}h1{font-size:40px}.card{background:#1e293b;border-radius:16px;padding:24px}textarea{width:100%;min-height:120px;border-radius:12px;padding:12px;box-sizing:border-box}button{background:#38bdf8;border:0;border-radius:999px;padding:12px 20px;font-weight:700;cursor:pointer}</style>
+</head>
+<body><main><h1>GenRank AI Diagnosis</h1><p>GenRank 공모전 개발트랙 제출용 AI 진단 웹앱입니다.</p><section class="card"><label for="input">진단할 내용을 입력하세요</label><textarea id="input" placeholder="예: 브랜드/콘텐츠/제품 설명"></textarea><p><button id="run" type="button">진단 시작</button></p><p id="result" aria-live="polite"></p></section><p>API 키는 코드에 포함하지 않습니다. 필요한 키는 Netlify 환경변수로만 등록합니다.</p></main><script>document.getElementById('run').addEventListener('click',()=>{const v=document.getElementById('input').value.trim();document.getElementById('result').textContent=v?'입력 내용을 확인했습니다. AI 진단 연동은 서버 환경변수 설정 후 활성화됩니다.':'먼저 진단할 내용을 입력해 주세요.';});</script></body></html>
